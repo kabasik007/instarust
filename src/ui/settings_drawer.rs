@@ -1216,11 +1216,12 @@ fn build_ui_page(
     language_hint.set_wrap(true);
     language_texts.append(&language_lbl);
     language_texts.append(&language_hint);
-    let language_labels = ["Português (Brasil)", "English"];
+    let language_labels = ["Português (Brasil)", "English", "Українська"];
     let language_dd = DropDown::from_strings(&language_labels);
     language_dd.set_selected(match c.language {
         Language::PtBr => 0,
         Language::En => 1,
+        Language::Uk => 2,
     });
     {
         let cfg = config.clone();
@@ -1228,6 +1229,7 @@ fn build_ui_page(
         language_dd.connect_selected_notify(move |dd| {
             let language = match dd.selected() {
                 1 => Language::En,
+                2 => Language::Uk,
                 _ => Language::PtBr,
             };
             let changed = {

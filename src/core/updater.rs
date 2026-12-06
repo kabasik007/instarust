@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use crate::core::config::{ProxyConfig, ProxyKind};
 
 const RELEASES_LATEST_API: &str =
-    "https://api.github.com/repos/lucasapolinarioo/instafast-plus/releases/latest";
+    "https://api.github.com/repos/kabasik007/instarust/releases/latest";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct UpdateInfo {

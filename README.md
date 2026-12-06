@@ -92,7 +92,7 @@ cd instafast-plus-v0.1.0-linux-x86_64
 
 ### Windows and macOS packages
 
-Download the ZIP for your operating system and CPU from [GitHub Releases](https://github.com/lucasapolinarioo/instafast-plus/releases) or the artifacts of a desktop workflow run. Extract before opening the executable or app bundle.
+Download the ZIP for your operating system and CPU from [InstaRust Releases](https://github.com/kabasik007/instarust/releases) or the artifacts of a desktop workflow run. Extract before opening the executable or app bundle.
 
 - Windows requires the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 includes it.
 - The macOS workflow creates an ad-hoc-signed app. Public distribution through Gatekeeper requires Developer ID signing and notarization.

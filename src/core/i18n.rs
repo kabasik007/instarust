@@ -1,4 +1,4 @@
-//! Full `pt-BR` (default) and `en` localization tables for InstaFast Plus.
+//! Portuguese, English, and Ukrainian localization tables for InstaFast Plus.
 //!
 //! Covers GTK4 UI labels, navigation tabs, drawers, App Lock & biometric prompts,
 //! all 8 feature groups, and injected WebView UI strings.
@@ -6,6 +6,8 @@
 use std::collections::BTreeMap;
 
 use crate::core::config::Language;
+
+mod uk;
 
 /// Picks the localized text for `lang` (`pt` for PT-BR, `en` for English).
 ///
@@ -15,6 +17,7 @@ pub fn tr<'a>(lang: Language, pt: &'a str, en: &'a str) -> &'a str {
     match lang {
         Language::PtBr => pt,
         Language::En => en,
+        Language::Uk => uk::inline(en).unwrap_or(en),
     }
 }
 
@@ -37,12 +40,7 @@ pub fn detect_system_language() -> Language {
 /// Maps a POSIX or BCP-47 locale tag (e.g. `"pt_BR.UTF-8"`, `"en-US"`) to a
 /// supported [`Language`], defaulting to `pt-BR`.
 pub fn detect_language_from_tag(tag: &str) -> Language {
-    let lower = tag.trim().to_ascii_lowercase();
-    if lower.starts_with("en") {
-        Language::En
-    } else {
-        Language::PtBr
-    }
+    Language::from_locale_tag(tag).unwrap_or(Language::PtBr)
 }
 
 /// Looks up `key` in `lang`, falling back to English if missing, or returning `""`
@@ -55,11 +53,11 @@ pub fn t(lang: Language, key: &str) -> &'static str {
 
 /// Returns `Some(text)` when `key` has an explicit localized string in `lang`.
 pub fn t_opt(lang: Language, key: &str) -> Option<&'static str> {
-    let (pt, en) = entry(key)?;
-    Some(match lang {
-        Language::PtBr => pt,
-        Language::En => en,
-    })
+    match lang {
+        Language::PtBr => entry(key).map(|(pt, _)| pt),
+        Language::En => entry(key).map(|(_, en)| en),
+        Language::Uk => uk::entry(key),
+    }
 }
 
 /// Exports the localized string bundle injected into WebView scripts.
@@ -482,7 +480,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn unfollow_i18n_keys_exist_in_pt_br_and_en() {
+    fn ukrainian_locale_round_trips_and_localizes_webview_commands() {
+        assert_eq!(detect_language_from_tag("uk_UA.UTF-8"), Language::Uk);
+        assert_eq!(serde_json::to_string(&Language::Uk).unwrap(), "\"uk\"");
+        assert_eq!(
+            serde_json::from_str::<Language>("\"uk\"").unwrap(),
+            Language::Uk
+        );
+        assert_eq!(export_js_strings(Language::Uk)["download"], "Завантажити");
+        assert_eq!(t(Language::Uk, "nav.settings"), "Налаштування");
+    }
+
+    #[test]
+    fn unfollow_i18n_keys_exist_in_all_languages() {
         const KEYS: &[&str] = &[
             "uf.drawer_title",
             "uf.sync_btn",
@@ -559,6 +569,10 @@ mod tests {
             let en = t_opt(Language::En, key).unwrap_or_else(|| panic!("missing en: {key}"));
             assert!(!pt.trim().is_empty(), "empty pt-BR for {key}");
             assert!(!en.trim().is_empty(), "empty en for {key}");
+            assert!(
+                t_opt(Language::Uk, key).is_some_and(|text| !text.trim().is_empty()),
+                "missing uk for {key}"
+            );
         }
     }
 }

@@ -28,20 +28,32 @@ pub const BUILTIN_THEME_IDS: &[&str] = &[
     "custom",
 ];
 
-/// Supported UI languages (EN default + PT-BR).
+/// Supported UI languages. English is the default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum Language {
     PtBr,
     #[default]
     En,
+    Uk,
 }
 
 impl Language {
+    pub fn from_locale_tag(tag: &str) -> Option<Self> {
+        let language = tag.trim().split(['-', '_', '.']).next()?;
+        match language.to_ascii_lowercase().as_str() {
+            "pt" => Some(Self::PtBr),
+            "en" => Some(Self::En),
+            "uk" => Some(Self::Uk),
+            _ => None,
+        }
+    }
+
     pub fn code(self) -> &'static str {
         match self {
             Self::PtBr => "pt-BR",
             Self::En => "en",
+            Self::Uk => "uk",
         }
     }
 
@@ -49,6 +61,7 @@ impl Language {
         match self {
             Self::PtBr => "pt",
             Self::En => "en",
+            Self::Uk => "uk",
         }
     }
 }

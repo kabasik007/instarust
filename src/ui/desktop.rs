@@ -602,11 +602,11 @@ pub fn run(mut options: LaunchOptions) -> anyhow::Result<()> {
                         Ok(())
                     }
                     Action::RemoveTrackedTarget { target_username } if !lock.is_locked() => {
-                        let account = options.config.active_account_id().unwrap_or("default");
+                        let account = &options.config.active_account_id;
                         options
                             .vault
                             .remove_tracked_target(account, &target_username)
-                            .map_err(|err| err.to_string())
+                            .map_err(anyhow::Error::from)
                     }
                     Action::StartUnfollow { usernames } if !lock.is_locked() => {
                         let acc = options.config.active_account_id.clone();
@@ -820,11 +820,7 @@ pub fn run(mut options: LaunchOptions) -> anyhow::Result<()> {
                     }
                     Action::SetLanguage { language } if !lock.is_locked() => {
                         let mut next = options.config.clone();
-                        next.language = if language == "pt-BR" || language == "pt_br" {
-                            Language::PtBr
-                        } else {
-                            Language::En
-                        };
+                        next.language = Language::from_locale_tag(&language).unwrap_or_default();
                         store.save(&next).map_err(anyhow::Error::from).map(|()| {
                             options.config = next;
                             options.vault.set_notification_language(options.config.language);
@@ -2576,26 +2572,19 @@ fn render_shell(
             .unwrap_or(p);
         serde_json::json!({ "path": p, "name": name })
     });
-    let active_label = config
-        .active_account()
-        .map(|a| {
-            if a.username_hint.trim().is_empty() {
-                if config.language == Language::En && a.display_name == "Principal" {
-                    "Primary".to_owned()
-                } else {
-                    a.display_name.clone()
-                }
+    let default_profile = crate::core::i18n::tr(config.language, "Principal", "Primary");
+    let active_label = config.active_account().map_or_else(
+        || default_profile.to_owned(),
+        |account| {
+            if !account.username_hint.trim().is_empty() {
+                format!("@{}", account.username_hint)
+            } else if account.id == "primary" && account.display_name == "Principal" {
+                default_profile.to_owned()
             } else {
-                format!("@{}", a.username_hint)
+                account.display_name.clone()
             }
-        })
-        .unwrap_or_else(|| {
-            if config.language == Language::En {
-                "Primary".to_owned()
-            } else {
-                "Principal".to_owned()
-            }
-        });
+        },
+    );
     let state = serde_json::json!({
         "panel": panel, "locked": lock.is_locked(), "lockEnabled": lock.is_enabled(),
         "method": lock.method(), "minutes": lock.auto_lock_minutes(), "demo": options.is_demo,
@@ -2618,7 +2607,7 @@ fn render_shell(
             "error": extra.update_error,
         })),
         "closeToTray": config.close_to_tray, "startInTray": config.start_minimized_to_tray,
-        "lang": if config.language == Language::En { "en" } else { "pt-BR" }
+        "lang": config.language.code()
     });
     report(shell.evaluate_script(&format!("render({state})")));
 }

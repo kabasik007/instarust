@@ -1,5 +1,7 @@
 //! CLI, single-instance handoff, vault initialization, and platform UI startup.
 
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use clap::Parser;
 #[cfg(target_os = "linux")]
 use gtk4::prelude::*;
@@ -55,6 +57,11 @@ struct Cli {
 }
 
 fn main() -> anyhow::Result<()> {
+    #[cfg(windows)]
+    if std::env::args_os().nth(1).is_some() {
+        attach_parent_console();
+    }
+
     let result = launch();
     #[cfg(any(windows, target_os = "macos"))]
     if let Err(err) = &result {
@@ -65,6 +72,17 @@ fn main() -> anyhow::Result<()> {
             .show();
     }
     result
+}
+
+#[cfg(windows)]
+fn attach_parent_console() {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn AttachConsole(process_id: u32) -> i32;
+    }
+
+    // ATTACH_PARENT_PROCESS reuses a console if present. It never allocates one.
+    unsafe { AttachConsole(u32::MAX) };
 }
 
 fn launch() -> anyhow::Result<()> {
@@ -137,7 +155,11 @@ fn launch() -> anyhow::Result<()> {
         config_store.load()
     } else {
         AppConfig {
-            language: Language::En,
+            language: std::env::var("INSTAFAST_LANGUAGE")
+                .ok()
+                .as_deref()
+                .and_then(Language::from_locale_tag)
+                .unwrap_or_default(),
             download_dir: paths.default_download_dir(),
             ..Default::default()
         }
